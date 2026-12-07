@@ -13,7 +13,14 @@ class CallBlockService : CallScreeningService() {
         }
 
         val number = details.handle?.schemeSpecificPart ?: ""
-        val block = PrefixStore.isBlocked(this, number)
+        val n = PrefixStore.normalize(number)
+        val matched = if (n.isEmpty()) null
+        else PrefixStore.getAll(this).firstOrNull { n.startsWith(it) }
+        val block = matched != null
+
+        if (block) {
+            try { BlockLog.add(this, number, matched!!) } catch (_: Exception) {}
+        }
 
         val response = CallResponse.Builder()
             .setDisallowCall(block)        // không cho đổ chuông
